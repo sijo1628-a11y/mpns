@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Al-Ghalbi Virtual Assistant</title><style>
+:root{--n:#0d2b45;--g:#c58b2a;--b:#f3f5f7}*{box-sizing:border-box;font-family:"Segoe UI",Tahoma,sans-serif}
+body{margin:0;padding:24px;color:var(--n)}button{cursor:pointer;font-size:14px}
+#open{position:fixed;right:20px;bottom:20px;background:var(--n);color:#fff;border:0;border-radius:30px;padding:16px 22px}
+#box{position:fixed;right:20px;bottom:88px;width:370px;max-width:calc(100vw - 24px);height:560px;max-height:calc(100dvh - 110px);display:flex;flex-direction:column;background:var(--b);border-radius:14px;overflow:hidden;box-shadow:0 10px 40px #0004}
+#box[hidden]{display:none}header{background:var(--n);color:#fff;padding:12px;display:flex;gap:8px;align-items:center;border-bottom:3px solid var(--g)}
+header b{flex:1;font-size:14px}header small{display:block;color:#8fe0a8;font-weight:400}header button{background:none;color:#fff;border:1px solid #fff5;border-radius:6px;padding:4px 8px}
+#log{flex:1;overflow-y:auto;padding:12px}.m{max-width:85%;padding:10px 12px;border-radius:10px;background:#fff;margin:0 0 8px;width:fit-content;line-height:1.5;font-size:14px}
+.u{background:var(--n);color:#fff;margin-inline-start:auto}.c{display:inline-block;background:#fff;border:1px solid var(--g);color:var(--n);border-radius:16px;padding:6px 10px;margin:0 0 6px;margin-inline-end:6px}
+footer{display:flex;gap:8px;padding:10px;background:#fff}input{flex:1;min-width:0;padding:10px;border:1px solid #ccd;border-radius:8px}#send{background:var(--g);color:#fff;border:0;border-radius:8px;padding:0 14px}
+</style></head><body>
+<h1>Al-Ghalbi Virtual Assistant</h1><p>Open the chat button to try it.</p>
+<button id="open">💬 Chat</button>
+<section id="box" hidden><header><b>Al-Ghalbi<small id="on"></small></b><button id="lang"></button><button id="clear">↺</button><button id="close">✕</button></header>
+<div id="log" aria-live="polite"></div><footer><input id="in" maxlength="300"><button id="send"></button></footer></section>
+<script src="kb.js"></script><script src="engine.js"></script><script>
+const T={en:{other:'العربية',on:'● Online',ph:'Type your question',send:'Send',welcome:'Welcome to Al-Ghalbi! Your virtual assistant is here to help you explore our company, services and engineering capabilities.',ask:'Could you clarify what you’re looking for?',unknown:'Thank you for your question. I currently don’t have verified information about this particular topic. Please contact Al-Ghalbi through its official communication channels for further assistance.',offtopic:'I’m primarily here to assist with information about Al-Ghalbi International Engineering & Contracting LLC. Is there anything about our company or services I can help you with?'},
+ar:{other:'English',on:'● متصل',ph:'اكتب سؤالك',send:'إرسال',welcome:'مرحباً بكم في الغالبي! مساعدكم الافتراضي هنا للتعريف بالشركة وخدماتها وقدراتها الهندسية.',ask:'هل يمكنك توضيح ما تبحث عنه؟',unknown:'شكراً على سؤالك. لا تتوفر لدي حالياً معلومات مؤكدة حول هذا الموضوع. يرجى التواصل مع شركة الغالبي عبر قنوات الاتصال الرسمية للحصول على مزيد من المساعدة.',offtopic:'أنا هنا أساساً للمساعدة بمعلومات عن شركة الغالبي الدولية للهندسة والمقاولات. هل هناك ما يمكنني مساعدتك به حول الشركة أو خدماتها؟'}};
+const $=id=>document.getElementById(id),by=id=>KB.find(e=>e.id===id&&e.on);
+let lang=sessionStorage.lang||'en',hist=[{t:'welcome',s:['services','about','clients']}];
+function add(cls,text,tag='div'){const d=document.createElement(tag);d.className=cls;d.textContent=text;d.dir='auto';$('log').append(d);return d}
+function render(){
+  const t=T[lang];$('box').dir=lang==='ar'?'rtl':'ltr';$('box').lang=lang;
+  $('lang').textContent=t.other;$('on').textContent=t.on;$('in').placeholder=t.ph;$('send').textContent=t.send;$('log').textContent='';
+  hist.forEach((h,i)=>{
+    if(h.u){const e=h.id&&by(h.id);return add('m u',e?(lang==='ar'?e.aq:e.q)[0]:h.u)}
+    const e=h.id&&by(h.id);add('m',e?(lang==='ar'?e.aa:e.a):t[h.t]);
+    if(i===hist.length-1)(h.s||[]).map(by).filter(Boolean).slice(0,3).forEach(x=>add('c',(lang==='ar'?x.aq:x.q)[0],'button').onclick=()=>send((lang==='ar'?x.aq:x.q)[0],x));
+  });
+  $('log').scrollTop=$('log').scrollHeight;
+}
+function send(text,picked){
+  if(!text.trim())return;
+  const r=picked?{type:'hit',e:picked}:match(text,KB);
+  hist.push({u:text,id:r.e?.id});
+  hist.push(r.e?{id:r.e.id,s:r.e.s}:{t:r.type,s:r.list?r.list.map(e=>e.id):['services','about']});
+  $('in').value='';render();
+}
+$('open').onclick=()=>{$('box').hidden=!$('box').hidden};$('close').onclick=()=>{$('box').hidden=true};
+$('lang').onclick=()=>{lang=lang==='en'?'ar':'en';sessionStorage.lang=lang;render()};
+$('clear').onclick=()=>{hist=hist.slice(0,1);render()};
+$('send').onclick=()=>send($('in').value);$('in').onkeydown=e=>{if(e.key==='Enter')send($('in').value)};
+render();
+</script></body></html>
