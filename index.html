@@ -30,9 +30,19 @@ function render(){
   });
   $('log').scrollTop=$('log').scrollHeight;
 }
-function send(text,picked){
+const AI_URL=''; // paste your Worker address between the quotes
+async function askAI(q){
+  try{
+    const res=await fetch(AI_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q}),signal:AbortSignal.timeout(6000)});
+    return by((await res.json()).id);
+  }catch(e){return null}
+}
+let busy=false;
+async function send(text,picked){
+  if(busy)return;
   if(!text.trim())return;
-  const r=picked?{type:'hit',e:picked}:match(text,KB);
+  let r=picked?{type:'hit',e:picked}:match(text,KB);
+  if(r.type!=='hit'&&AI_URL){busy=true;const e=await askAI(text);busy=false;if(e)r={type:'hit',e};}
   hist.push({u:text,id:r.e?.id});
   hist.push(r.e?{id:r.e.id,s:r.e.s}:{t:r.type,s:r.list?r.list.map(e=>e.id):['services','about']});
   $('in').value='';render();
